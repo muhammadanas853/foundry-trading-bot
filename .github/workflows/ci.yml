@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Foundry
+        run: |
+          curl -L https://foundry.paradigm.xyz | bash
+          source ~/.bashrc || true
+          foundryup
+      - name: Install deps
+        run: |
+          forge install || true
+      - name: Format check
+        run: forge fmt --check
+      - name: Run unit tests
+        run: forge test --no-match-path --match-contract ".*" -vvvv
+      - name: Run small fork test (optional)
+        if: ${{ secrets.FORK_URL != '' }}
+        env:
+          FORK_URL: ${{ secrets.FORK_URL }}
+        run: forge test --match-path test/ArbitrageFlow.t.sol --fork-url $FORK_URL -vvvv
